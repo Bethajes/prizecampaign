@@ -1,0 +1,338 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// System configuration (authorization gate)
+// ─────────────────────────────────────────────
+model SystemConfig {
+  id               String   @id @default(uuid())
+  paymentsEnabled  Boolean  @default(false)
+  entriesEnabled   Boolean  @default(false)
+  drawEnabled      Boolean  @default(false)
+  maintenanceMode  Boolean  @default(false)
+  /// Reason documented by an admin when enabling restricted features
+  authorizationNote String?
+  updatedAt        DateTime @updatedAt
+  updatedBy        String?
+
+  @@map("system_configs")
+}
+
+// ─────────────────────────────────────────────
+// University
+// ─────────────────────────────────────────────
+model University {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  shortName String?
+  city      String
+  region    String
+  website   String?
+  logoUrl   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users              User[]
+  verifications      StudentVerification[]
+  campaignUniversities CampaignUniversity[]
+
+  @@map("universities")
+}
+
+// ─────────────────────────────────────────────
+// User
+// ─────────────────────────────────────────────
+model User {
+  id           String   @id @default(uuid())
+  fullName     String
+  email        String   @unique
+  phone        String   @unique
+  passwordHash String
+  role         Role     @default(USER)
+  isActive     Boolean  @default(true)
+  universityId String
+  studentId    String
+  lastLoginAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  university     University           @relation(fields: [universityId], references: [id])
+  verification   StudentVerification?
+  participations Participation[]
+  payments       Payment[]
+  notifications  Notification[]
+  adminActivities AdminActivity[]     @relation("AdminActor")
+  refreshTokens  RefreshToken[]
+
+  @@unique([universityId, studentId])
+  @@map("users")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+// ─────────────────────────────────────────────
+// Auth tokens
+// ─────────────────────────────────────────────
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+// ─────────────────────────────────────────────
+// Student verification
+// ─────────────────────────────────────────────
+model StudentVerification {
+  id           String             @id @default(uuid())
+  userId       String             @unique
+  universityId String
+  studentId    String
+  status       VerificationStatus @default(PENDING)
+  /// Cloudinary or S3 URL — never store file contents in DB
+  documentUrl  String?
+  reviewNote   String?
+  reviewedBy   String?
+  reviewedAt   DateTime?
+  submittedAt  DateTime           @default(now())
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  university University @relation(fields: [universityId], references: [id])
+
+  @@map("student_verifications")
+}
+
+enum VerificationStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+}
+
+// ─────────────────────────────────────────────
+// Campaign
+// ─────────────────────────────────────────────
+model Campaign {
+  id                 String         @id @default(uuid())
+  title              String
+  slug               String         @unique
+  description        String
+  status             CampaignStatus @default(DRAFT)
+  startDate          DateTime
+  endDate            DateTime
+  /// Stored in ETB — only shown when paymentsEnabled = true
+  entryPriceEtb      Decimal?       @db.Decimal(10, 2)
+  maxParticipants    Int?
+  eligibilityNotes   String?
+  isDemoData         Boolean        @default(true)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  prizes               Prize[]
+  participations       Participation[]
+  campaignRules        CampaignRules?
+  winnerAnnouncement   WinnerAnnouncement?
+  campaignUniversities CampaignUniversity[]
+
+  @@map("campaigns")
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ENDED
+  CANCELLED
+}
+
+// ─────────────────────────────────────────────
+// Campaign ↔ University (many-to-many)
+// ─────────────────────────────────────────────
+model CampaignUniversity {
+  id           String @id @default(uuid())
+  campaignId   String
+  universityId String
+
+  campaign   Campaign   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  university University @relation(fields: [universityId], references: [id])
+
+  @@unique([campaignId, universityId])
+  @@map("campaign_universities")
+}
+
+// ─────────────────────────────────────────────
+// Prize
+// ─────────────────────────────────────────────
+model Prize {
+  id                 String   @id @default(uuid())
+  campaignId         String
+  name               String
+  model              String?
+  description        String?
+  estimatedValueEtb  Decimal? @db.Decimal(10, 2)
+  imageUrls          String[] @default([])
+  rank               Int      @default(1)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  campaign            Campaign             @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  winnerAnnouncement  WinnerAnnouncement?
+
+  @@map("prizes")
+}
+
+// ─────────────────────────────────────────────
+// Campaign rules
+// ─────────────────────────────────────────────
+model CampaignRules {
+  id              String   @id @default(uuid())
+  campaignId      String   @unique
+  content         String
+  version         Int      @default(1)
+  publishedAt     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@map("campaign_rules")
+}
+
+// ─────────────────────────────────────────────
+// Participation
+// ─────────────────────────────────────────────
+model Participation {
+  id         String              @id @default(uuid())
+  userId     String
+  campaignId String
+  status     ParticipationStatus @default(PENDING)
+  entryToken String              @unique @default(uuid())
+  confirmedAt DateTime?
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id])
+  campaign Campaign @relation(fields: [campaignId], references: [id])
+  payment  Payment?
+
+  @@unique([userId, campaignId])
+  @@map("participations")
+}
+
+enum ParticipationStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  DISQUALIFIED
+}
+
+// ─────────────────────────────────────────────
+// Payment (interface only — transactions disabled)
+// ─────────────────────────────────────────────
+model Payment {
+  id                String        @id @default(uuid())
+  userId            String
+  participationId   String        @unique
+  amountEtb         Decimal       @db.Decimal(10, 2)
+  currency          String        @default("ETB")
+  status            PaymentStatus @default(PENDING)
+  /// External reference from payment provider
+  providerReference String?
+  transactionId     String?       @unique
+  /// Raw webhook/callback payload — never expose to frontend
+  providerPayload   Json?
+  reconciledAt      DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  user          User          @relation(fields: [userId], references: [id])
+  participation Participation @relation(fields: [participationId], references: [id])
+
+  @@map("payments")
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REFUNDED
+  CANCELLED
+}
+
+// ─────────────────────────────────────────────
+// Winner announcement
+// ─────────────────────────────────────────────
+model WinnerAnnouncement {
+  id               String   @id @default(uuid())
+  campaignId       String   @unique
+  prizeId          String   @unique
+  /// Null until admin sets it after authorized draw
+  winnerUserId     String?
+  officialDrawDate DateTime?
+  announcedAt      DateTime?
+  verificationNote String?
+  /// Whether the winner consented to public display
+  consentPublic    Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  campaign Campaign @relation(fields: [campaignId], references: [id])
+  prize    Prize    @relation(fields: [prizeId], references: [id])
+
+  @@map("winner_announcements")
+}
+
+// ─────────────────────────────────────────────
+// Notification
+// ─────────────────────────────────────────────
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  body      String
+  type      String   @default("INFO")
+  isRead    Boolean  @default(false)
+  link      String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+// ─────────────────────────────────────────────
+// Admin audit log
+// ─────────────────────────────────────────────
+model AdminActivity {
+  id         String   @id @default(uuid())
+  adminId    String
+  action     String
+  targetType String?
+  targetId   String?
+  details    Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  admin User @relation("AdminActor", fields: [adminId], references: [id])
+
+  @@map("admin_activities")
+}
