@@ -12,6 +12,8 @@ const RegisterPage      = lazy(() => import("@/pages/RegisterPage"));
 const LoginPage         = lazy(() => import("@/pages/LoginPage"));
 const DashboardPage     = lazy(() => import("@/pages/DashboardPage"));
 const WinnersPage       = lazy(() => import("@/pages/WinnersPage"));
+const VerificationPage  = lazy(() => import("@/pages/VerificationPage"));
+const PaymentPage       = lazy(() => import("@/pages/PaymentPage"));
 const NotFoundPage      = lazy(() => import("@/pages/NotFoundPage"));
 
 const queryClient = new QueryClient({
@@ -49,6 +51,14 @@ function AppRoutes() {
           <Route
             path="/dashboard"
             element={<ProtectedRoute><DashboardPage /></ProtectedRoute>}
+          />
+          <Route
+            path="/verify"
+            element={<ProtectedRoute><VerificationPage /></ProtectedRoute>}
+          />
+          <Route
+            path="/payment"
+            element={<ProtectedRoute><PaymentPage /></ProtectedRoute>}
           />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

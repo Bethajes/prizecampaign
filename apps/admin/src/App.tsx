@@ -5,14 +5,17 @@ import { AdminLayout } from "@/components/layout/AdminLayout";
 import { PageLoader } from "@/components/ui/Spinner";
 import { useAdminAuth } from "@/store/auth.store";
 
-const LoginPage      = lazy(() => import("@/pages/LoginPage"));
-const OverviewPage   = lazy(() => import("@/pages/OverviewPage"));
-const UsersPage      = lazy(() => import("@/pages/UsersPage"));
+const LoginPage        = lazy(() => import("@/pages/LoginPage"));
+const OverviewPage     = lazy(() => import("@/pages/OverviewPage"));
+const UsersPage        = lazy(() => import("@/pages/UsersPage"));
 const UniversitiesPage = lazy(() => import("@/pages/UniversitiesPage"));
-const CampaignsPage  = lazy(() => import("@/pages/CampaignsPage"));
-const PaymentsPage   = lazy(() => import("@/pages/PaymentsPage"));
-const ReportsPage    = lazy(() => import("@/pages/ReportsPage"));
-const SystemPage     = lazy(() => import("@/pages/SystemPage"));
+const CampaignsPage    = lazy(() => import("@/pages/CampaignsPage"));
+const PaymentsPage     = lazy(() => import("@/pages/PaymentsPage"));
+const ReportsPage      = lazy(() => import("@/pages/ReportsPage"));
+const SystemPage       = lazy(() => import("@/pages/SystemPage"));
+const VerificationsPage = lazy(() => import("@/pages/VerificationsPage"));
+const WinnersAdminPage  = lazy(() => import("@/pages/WinnersPage"));
+const AuditLogPage      = lazy(() => import("@/pages/AuditLogPage"));
 
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } });
 
@@ -36,10 +39,13 @@ function AppRoutes() {
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard"    element={<OverviewPage />} />
           <Route path="/users"        element={<UsersPage />} />
+          <Route path="/verifications" element={<VerificationsPage />} />
           <Route path="/universities" element={<UniversitiesPage />} />
           <Route path="/campaigns"    element={<CampaignsPage />} />
+          <Route path="/winners"      element={<WinnersAdminPage />} />
           <Route path="/payments"     element={<PaymentsPage />} />
           <Route path="/reports"      element={<ReportsPage />} />
+          <Route path="/audit"        element={<AuditLogPage />} />
           <Route path="/settings"     element={<SystemPage />} />
         </Route>
       </Routes>

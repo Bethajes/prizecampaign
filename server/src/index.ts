@@ -14,6 +14,11 @@ import authRoutes from "./routes/auth.routes";
 import universityRoutes from "./routes/universities.routes";
 import campaignRoutes from "./routes/campaigns.routes";
 import userRoutes from "./routes/users.routes";
+import verificationRoutes from "./routes/verifications.routes";
+import notificationRoutes from "./routes/notifications.routes";
+import winnerRoutes from "./routes/winners.routes";
+import participationRoutes from "./routes/participations.routes";
+import auditRoutes from "./routes/audit.routes";
 
 const app = express();
 
@@ -71,6 +76,11 @@ app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/universities", universityRoutes);
 app.use("/api/campaigns", campaignRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/verifications", verificationRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/winners", winnerRoutes);
+app.use("/api/participations", participationRoutes);
+app.use("/api/audit", auditRoutes);
 
 // ── 404 / Error handlers ──────────────────────────────────
 app.use(notFound);

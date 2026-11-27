@@ -1,19 +1,23 @@
 import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard, Users, Building2, Trophy,
-  CreditCard, BarChart2, Settings, LogOut, Zap, Shield
+  CreditCard, BarChart2, Settings, LogOut, Zap, Shield,
+  FileCheck, ClipboardList, Award
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAdminAuth } from "@/store/auth.store";
 
 const links = [
-  { to: "/dashboard",    icon: LayoutDashboard, label: "Overview" },
-  { to: "/users",        icon: Users,            label: "Users" },
-  { to: "/universities", icon: Building2,        label: "Universities" },
-  { to: "/campaigns",    icon: Trophy,           label: "Campaigns" },
-  { to: "/payments",     icon: CreditCard,       label: "Payments" },
-  { to: "/reports",      icon: BarChart2,        label: "Reports" },
-  { to: "/settings",     icon: Settings,         label: "System" },
+  { to: "/dashboard",      icon: LayoutDashboard, label: "Overview" },
+  { to: "/users",          icon: Users,            label: "Users" },
+  { to: "/verifications",  icon: FileCheck,        label: "Verifications" },
+  { to: "/universities",   icon: Building2,        label: "Universities" },
+  { to: "/campaigns",      icon: Trophy,           label: "Campaigns" },
+  { to: "/winners",        icon: Award,            label: "Winners" },
+  { to: "/payments",       icon: CreditCard,       label: "Payments" },
+  { to: "/reports",        icon: BarChart2,        label: "Reports" },
+  { to: "/audit",          icon: ClipboardList,    label: "Audit Log" },
+  { to: "/settings",       icon: Settings,         label: "System" },
 ];
 
 export function Sidebar() {
